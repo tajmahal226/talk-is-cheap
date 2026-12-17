@@ -27,6 +27,7 @@ const mimes = {
   '.json': 'application/json',
   '.mp4': 'video/mp4',
   '.jpg': 'image/jpeg',
+  '.png': 'image/png',
   '.svg': 'image/svg+xml',
 }
 const pack = (data) => gzipSync(data, { level: 9 }).toString('base64')
@@ -55,7 +56,7 @@ try {
  }
  const icon = document.createElement('link');
  icon.rel = 'icon';
- icon.href = assets['/talk-is-cheap.svg'];
+ icon.href = assets['/brand/favicon.svg'];
  document.head.append(icon);
  await import(assets.main);
 } catch (error) {

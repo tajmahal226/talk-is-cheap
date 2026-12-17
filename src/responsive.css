@@ -340,7 +340,6 @@
   }
   .brand {
     font-size: clamp(17px, 5.35vw, 22px);
-    gap: 0.35em;
   }
   .text-button svg {
     width: 21px;

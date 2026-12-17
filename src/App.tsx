@@ -15,10 +15,7 @@ const Header = memo(function Header({ open }: { open: Open }) {
   return (
     <header className="topbar">
       <div className="container">
-        <div className="brand">
-          <img src={asset('/talk-is-cheap.svg')} alt="" />
-          Talk Is Cheap
-        </div>
+        <img className="brand" src={asset('/brand/logo.svg')} width="674" height="91" alt="Talk Is Cheap" />
         <div className="product">AI Lie Detector Simulator</div>
         <div className="actions">
           <button className="text-button" aria-label="How it works" onClick={() => open('help')}>

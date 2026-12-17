@@ -1,4 +1,9 @@
-# Talk Is Cheap
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/logo.svg">
+    <img src="public/brand/logo-on-light.svg" alt="Talk Is Cheap" width="318">
+  </picture>
+</h1>
 
 [**Open Talk Is Cheap on GitHub Pages**](https://tajmahal226.github.io/talk-is-cheap/)
 
@@ -51,6 +56,8 @@ Talk Is Cheap processes selected media locally. Opening another video replaces t
 - Lighting, cuts, camera motion and occlusion affect the estimates. The software makes no inference about a person’s mental state or intent.
 
 ## Assets and source
+
+The speech bubble has an audio waveform cut through its center. The logo uses outlined lettering, so it works without a font installation. Download the SVG for [dark backgrounds](public/brand/logo.svg), [light backgrounds](public/brand/logo-on-light.svg), or the [standalone symbol](public/brand/symbol.svg).
 
 The demo includes a generic 3D model, synthetic motion, speech generated with Flite, and timed captions. Its files are already built. To recreate them, use Python 3 with NumPy, a C++17 compiler named `g++`, Node.js and FFmpeg with Flite and libx264. Run `python3 scripts/make-guide.py` on a little-endian machine. The script uses the neutral mesh bundled with the MediaPipe model. `node scripts/prepare-audio.mjs` rebuilds just the audio measurements.
 

@@ -91,7 +91,7 @@ button:hover:not(:disabled) {
   color: var(--mint);
 }
 button svg,
-.brand img,
+.brand,
 .titlebar,
 .topbar,
 .player,
@@ -126,7 +126,6 @@ main.container {
 }
 .topbar .container,
 .titlebar,
-.brand,
 .actions {
   display: flex;
   align-items: center;
@@ -137,15 +136,12 @@ main.container {
 }
 .brand {
   font-size: clamp(24px, 2.03vw, 32px);
-  letter-spacing: -0.036em;
-  font-weight: 735;
-  white-space: nowrap;
-  line-height: 1;
-  gap: 0.48em;
-}
-.brand img {
-  width: 1.34em;
-  height: 1.17em;
+  display: block;
+  width: 7.65em;
+  height: auto;
+  flex: none;
+  /* Center the capital letters optically above the speech bubble's tail. */
+  margin-top: 0.13em;
 }
 .product {
   color: #b9bfc8;

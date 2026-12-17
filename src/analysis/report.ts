@@ -1,9 +1,10 @@
 import { type Clip } from './clip'
+import { asset } from '../assets'
 import { type Signal, signals, simulatedScore, stride } from './signals'
 import { formatTime } from './captions'
 
 const warning =
-  'The deception index is a scripted simulation. It cannot identify lies or establish credibility.'
+  'Talk Is Cheap simulates the deception index. It cannot identify lies or establish credibility.'
 const safeName = (clip: Clip) =>
   'Talk-Is-Cheap-' + (clip.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 70) || 'report')
 
@@ -47,8 +48,22 @@ export async function savePdf(clip: Clip) {
   doc.setProperties({ title: clip.title + ' | Talk Is Cheap signal report' })
   const title = clip.title.replace(/[^\x20-\x7E\u00A0-\u00FF]/g, ' ').trim() || 'Uploaded video'
   doc.setFillColor(15, 23, 28).rect(0, 0, 596, 118, 'F')
-  doc.setTextColor(90, 239, 215).setFont('helvetica', 'bold').setFontSize(22).text('Talk Is Cheap', 36, 40)
-  doc.setTextColor(255, 255, 255).setFontSize(16).text('Video signal report', 36, 72)
+  // Render the same outlined lettering used in the app at print resolution.
+  try {
+    const logo = new Image()
+    logo.src = asset('/brand/logo.svg')
+    await logo.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 1348
+    canvas.height = 182
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas unavailable')
+    ctx.drawImage(logo, 0, 0, canvas.width, canvas.height)
+    doc.addImage(canvas, 'PNG', 36, 21, canvas.width / 8, canvas.height / 8)
+  } catch {
+    doc.setTextColor(90, 239, 215).setFont('helvetica', 'bold').setFontSize(22).text('Talk Is Cheap', 36, 40)
+  }
+  doc.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(16).text('Video signal report', 36, 72)
   doc.setFont('helvetica', 'normal').setFontSize(11).text(title.slice(0, 64), 36, 96)
   doc.text(formatTime(Math.round(clip.duration)), 558, 96, { align: 'right' })
   doc
