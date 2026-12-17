@@ -1,0 +1,14 @@
+node_modules/
+dist/
+public/vision/wasm/
+*.log
+.DS_Store
+Verity.html
+.env
+.env.*
+/public/demos/*
+!/public/demos/guide.bin
+!/public/demos/guide.mp4
+!/public/demos/guide.jpg
+!/public/demos/guide.json
+!/public/demos/guide.cues.json
