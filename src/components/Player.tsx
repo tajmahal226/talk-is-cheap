@@ -1,5 +1,13 @@
-import { asset } from '../assets'
-import { type RefObject, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { guideAsset } from '../assets'
+import {
+  type RefObject,
+  type SyntheticEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 import {
   Check,
   ChevronDown,
@@ -14,8 +22,9 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { formatTime, type Cue } from '../analysis/captions'
-import { frameAt } from '../analysis/signals'
+import { clamp, frameAt } from '../analysis/signals'
 import { type Clip } from '../analysis/clip'
+import { PitchChart } from './Voice'
 import { FaceGraphic, type Layers as OverlayLayers } from './FaceGraphics'
 import { FiveSeconds } from './Glyphs'
 import { Popover } from './Popover'
@@ -26,7 +35,9 @@ type Props = {
   index: number
   active?: Cue
   captions: boolean
-  video: RefObject<HTMLVideoElement | null>
+  media: RefObject<HTMLMediaElement | null>
+  voiceOnly: boolean
+  onPause: () => void
   onTime: (t: number) => void
   seek: (seconds: number) => void
   toggleCaptions: () => void
@@ -37,7 +48,9 @@ export function Player({
   time,
   index,
   active,
-  video,
+  media,
+  voiceOnly,
+  onPause,
   onTime,
   seek,
   captions,
@@ -56,15 +69,15 @@ export function Player({
   })
   const [menu, setMenu] = useState<'layers' | 'speed' | null>(null)
   const [failed, setFailed] = useState(false)
-  const tracked = !!frameAt(clip.faces, index)
+  const tracked = clip.kind === 'video' && !voiceOnly && !!frameAt(clip.faces, index)
   const end = time >= clip.duration - 0.03
   const cover = clip.demo && !fullscreen
 
   useEffect(() => {
-    const el = video.current!
+    const el = media.current!
     let raf: number
     const sync = () => {
-      if (!el.seeking) onTime(el.currentTime)
+      if (!el.seeking) onTime(clamp(el.currentTime, 0, clip.duration))
       if (!el.paused) raf = requestAnimationFrame(sync)
     }
     const start = () => {
@@ -75,7 +88,7 @@ export function Player({
     const stop = () => {
       setPlaying(false)
       cancelAnimationFrame(raf)
-      if (!el.seeking) onTime(el.currentTime)
+      if (!el.seeking) onTime(clamp(el.currentTime, 0, clip.duration))
     }
     el.addEventListener('play', start)
     el.addEventListener('pause', stop)
@@ -84,7 +97,7 @@ export function Player({
       el.removeEventListener('play', start)
       el.removeEventListener('pause', stop)
     }
-  }, [video, onTime])
+  }, [media, onTime, clip.duration])
 
   useEffect(() => {
     const change = () => setFull(document.fullscreenElement === root.current)
@@ -93,7 +106,7 @@ export function Player({
   }, [])
 
   function togglePlay() {
-    const el = video.current!
+    const el = media.current!
     if (menu) {
       setMenu(null)
       return
@@ -107,7 +120,7 @@ export function Player({
   }
 
   function changeVolume(amount: number) {
-    const el = video.current!
+    const el = media.current!
     el.volume = amount
     setVolume(amount)
     el.muted = amount === 0
@@ -115,7 +128,7 @@ export function Player({
   }
 
   function toggleSound() {
-    const el = video.current!
+    const el = media.current!
     if (!el.volume) changeVolume(1)
     else {
       el.muted = !el.muted
@@ -153,7 +166,7 @@ export function Player({
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
-        seek(video.current!.currentTime + (e.key === 'ArrowLeft' ? -5 : 5))
+        seek(media.current!.currentTime + (e.key === 'ArrowLeft' ? -5 : 5))
       }
       if (e.key.toLowerCase() === 'm') toggleSound()
       if (e.key.toLowerCase() === 'f') void expand()
@@ -167,67 +180,91 @@ export function Player({
   const PlayIcon = playing ? Pause : end ? RotateCcw : Play
   const showMenu = (which: typeof menu) => setMenu(menu === which ? null : which)
   const label = muted ? 'Unmute' : 'Mute'
+  const bind = useCallback(
+    (el: HTMLMediaElement | null) => {
+      media.current = el
+    },
+    [media],
+  )
+  const playback = {
+    ref: bind,
+    src: clip.src,
+    preload: 'auto',
+    onLoadedMetadata: (e: SyntheticEvent<HTMLMediaElement>) => {
+      if (clip.initialTime) e.currentTarget.currentTime = clip.initialTime
+    },
+    onSeeked: (e: SyntheticEvent<HTMLMediaElement>) =>
+      onTime(clamp(e.currentTarget.currentTime, 0, clip.duration)),
+    onError: () => setFailed(true),
+    onEnded: () => onTime(clip.duration),
+    onPause,
+    'aria-label': clip.title,
+  }
   return (
-    <div ref={root} className={'player panel' + (fullscreen ? ' fullscreen' : '')}>
-      <video
-        ref={video}
-        src={clip.src}
-        playsInline
-        preload="auto"
-        style={{ objectFit: cover ? 'cover' : 'contain' }}
-        poster={clip.demo ? asset('/demos/' + clip.id + '.jpg') : undefined}
-        onLoadedMetadata={(e) => {
-          e.currentTarget.currentTime = clip.initialTime
-        }}
-        onSeeked={(e) => onTime(e.currentTarget.currentTime)}
-        onError={() => setFailed(true)}
-        onEnded={() => onTime(clip.duration)}
-        onClick={togglePlay}
-        aria-label={clip.title}
-      />
-      <FaceGraphic track={clip.faces} index={index} layers={layers} cover={cover} />
-      {layers.status && !failed && (
-        <div className="tracking video-chip">
-          <span className={tracked ? 'tracked' : ''} />
-          {clip.demo ? 'Synthetic face' : tracked ? 'Face tracked' : 'No face detected'}
-        </div>
+    <div
+      ref={root}
+      className={'player panel' + (fullscreen ? ' fullscreen' : '') + (voiceOnly ? ' voice-mode' : '')}
+    >
+      {clip.kind === 'audio' ? (
+        <audio {...playback} />
+      ) : (
+        <video
+          {...playback}
+          playsInline
+          style={{ objectFit: cover ? 'cover' : 'contain' }}
+          poster={clip.demo ? guideAsset('/demos/' + clip.id + '.jpg') : undefined}
+          onClick={togglePlay}
+        />
       )}
-      <div className="overlay-menu menu-wrap">
-        <button
-          className="video-chip"
-          aria-label="Tracking overlays"
-          title="Tracking overlays"
-          aria-expanded={menu === 'layers'}
-          onClick={() => showMenu('layers')}
-        >
-          <Layers />
-          <ChevronDown />
-        </button>
-        {menu === 'layers' && (
-          <Popover close={() => setMenu(null)}>
-            <strong>Tracking overlays</strong>
-            {(
-              [
-                ['mesh', 'Face mesh'],
-                ['frame', 'Tracking frame'],
-                ['status', 'Tracking status'],
-              ] as const
-            ).map(([id, text]) => (
-              <button
-                key={id}
-                className="menu-item"
-                aria-pressed={layers[id]}
-                onClick={() => setLayers({ ...layers, [id]: !layers[id] })}
-              >
-                {text} <span className="switch" />
-              </button>
-            ))}
-          </Popover>
-        )}
-      </div>
+      {voiceOnly || clip.kind === 'audio' ? (
+        <PitchChart clip={clip} time={time} seek={seek} />
+      ) : (
+        <>
+          <FaceGraphic track={clip.faces} index={index} layers={layers} cover={cover} />
+          {layers.status && !failed && (
+            <div className="tracking video-chip">
+              <span className={tracked ? 'tracked' : ''} />
+              {clip.demo ? 'Synthetic face' : tracked ? 'Face tracked' : 'No face detected'}
+            </div>
+          )}
+          <div className="overlay-menu menu-wrap">
+            <button
+              className="video-chip"
+              aria-label="Tracking overlays"
+              title="Tracking overlays"
+              aria-expanded={menu === 'layers'}
+              onClick={() => showMenu('layers')}
+            >
+              <Layers />
+              <ChevronDown />
+            </button>
+            {menu === 'layers' && (
+              <Popover close={() => setMenu(null)}>
+                <strong>Tracking overlays</strong>
+                {(
+                  [
+                    ['mesh', 'Face mesh'],
+                    ['frame', 'Tracking frame'],
+                    ['status', 'Tracking status'],
+                  ] as const
+                ).map(([id, text]) => (
+                  <button
+                    key={id}
+                    className="menu-item"
+                    aria-pressed={layers[id]}
+                    onClick={() => setLayers({ ...layers, [id]: !layers[id] })}
+                  >
+                    {text} <span className="switch" />
+                  </button>
+                ))}
+              </Popover>
+            )}
+          </div>
+        </>
+      )}
       {failed && (
         <div className="video-error">
-          Video playback failed. Try an MP4 or WebM supported by your browser.
+          Playback failed. Try {voiceOnly ? 'a WAV or MP3' : 'an MP4 or WebM'} supported by your browser.
         </div>
       )}
       {captions && active && (
@@ -237,7 +274,7 @@ export function Player({
       )}
       <div className="controls">
         <input
-          aria-label="Seek video"
+          aria-label={voiceOnly ? 'Seek audio' : 'Seek video'}
           className="range seek"
           type="range"
           min={0}
@@ -317,7 +354,7 @@ export function Player({
                     className="menu-item"
                     key={rate}
                     onClick={() => {
-                      video.current!.playbackRate = rate
+                      media.current!.playbackRate = rate
                       setSpeed(rate)
                       setMenu(null)
                     }}

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { Eye, EyeClosed, Info, Scan } from 'lucide-react'
-import type { Clip } from '../analysis/clip'
+import type { VideoClip } from '../analysis/clip'
 import { level, signals, type Reading } from '../analysis/signals'
 import { FaceGraphic } from './FaceGraphics'
 import { Waveform } from './Glyphs'
@@ -49,7 +49,7 @@ export const Insights = memo(function Insights({
   score,
   onHelp,
 }: {
-  clip: Clip
+  clip: VideoClip
   index: number
   score: number
   onHelp: () => void

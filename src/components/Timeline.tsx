@@ -3,9 +3,10 @@ import { FileText, Upload, ZoomIn, ZoomOut } from 'lucide-react'
 import { formatTime, parseCaptions, type Cue } from '../analysis/captions'
 import { clamp, simulatedScore } from '../analysis/signals'
 import { type Clip } from '../analysis/clip'
+import { PitchLines } from './Voice'
 import { TimelineIcon } from './Glyphs'
 
-type View = { clip: Clip; start: number; span: number; width: number }
+type View = { clip: Clip; voiceOnly: boolean; start: number; span: number; width: number }
 
 function tickLabel(time: number, span: number) {
   if (span >= 10) return formatTime(Math.round(time))
@@ -36,24 +37,22 @@ function tickMarks({ start, span, width, clip }: View) {
 }
 
 const Tracks = memo(function Tracks(view: View) {
-  const { clip, start, span, width } = view
+  const { clip, start, span, width, voiceOnly } = view
   const wave = clip.audio.envelope
   const n = Math.max(24, Math.floor(width / 3.25))
   const path: string[] = []
   const count = Math.ceil(width / 2)
-  for (let i = 0; i <= count; i++) {
-    const v = simulatedScore(start + (span * i) / count, clip.duration)
-    path.push((i ? 'L' : 'M') + ((i * width) / count).toFixed(2) + ',' + (100 - v * 0.93).toFixed(2))
-  }
+  if (!voiceOnly)
+    for (let i = 0; i <= count; i++) {
+      const v = simulatedScore(start + (span * i) / count, clip.duration)
+      path.push((i ? 'L' : 'M') + ((i * width) / count).toFixed(2) + ',' + (100 - v * 0.93).toFixed(2))
+    }
   const curve = path.join(' ')
   const activity: string[] = []
   for (let i = 0; i < n; i++) {
     const index = (wave.length * (start + (span * i) / n)) / clip.duration
     const length = (wave.length * span) / n / clip.duration
-    const values = wave.slice(
-      Math.floor(index),
-      Math.max(Math.floor(index) + 1, Math.floor(index + length)),
-    )
+    const values = wave.slice(Math.floor(index), Math.max(Math.floor(index) + 1, Math.floor(index + length)))
     const strength = values.length ? values.reduce((p, v) => p + v * v, 0) / values.length / 10000 : 0
     const height = Math.max(1, Math.pow(strength, 0.73) * 42)
     activity.push(
@@ -68,21 +67,37 @@ const Tracks = memo(function Tracks(view: View) {
         </div>
       ))}
       <svg className="curve" viewBox={`0 0 ${width} 100`} aria-hidden="true" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fab451" stopOpacity=".24" />
-            <stop offset="1" stopColor="#fab451" stopOpacity=".008" />
-          </linearGradient>
-        </defs>
-        <path d={curve + ` L${width},100 L0,100 Z`} fill="url(#fill)" />
-        <path
-          d={curve}
-          fill="none"
-          stroke="#ffbf5d"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
+        {voiceOnly ? (
+          <PitchLines
+            clip={clip}
+            start={start}
+            span={span}
+            width={width}
+            y={(hz) =>
+              50 -
+              ((hz - (clip.voice.min + clip.voice.max) / 2) * 84) /
+                Math.max(1, clip.voice.max - clip.voice.min)
+            }
+          />
+        ) : (
+          <>
+            <defs>
+              <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#fab451" stopOpacity=".24" />
+                <stop offset="1" stopColor="#fab451" stopOpacity=".008" />
+              </linearGradient>
+            </defs>
+            <path d={curve + ` L${width},100 L0,100 Z`} fill="url(#fill)" />
+            <path
+              d={curve}
+              fill="none"
+              stroke="#ffbf5d"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </>
+        )}
       </svg>
       <svg className="wave" viewBox={`0 0 ${width} 100`} aria-hidden="true" preserveAspectRatio="none">
         <path
@@ -99,6 +114,7 @@ const Tracks = memo(function Tracks(view: View) {
 })
 
 type TimelineProps = {
+  voiceOnly: boolean
   clip: Clip
   time: number
   seek: (seconds: number) => void
@@ -124,14 +140,14 @@ function Transcript({ clip, seek, active, setCues }: TimelineProps) {
       setCues(cues)
       setError('')
     } catch {
-      setError('No matching captions found. Choose an SRT or WebVTT file timed to this video.')
+      setError('No matching captions found. Choose an SRT or WebVTT file timed to this recording.')
     }
   }
   return (
     <div ref={list} className="transcript">
       {!clip.cues.length && (
         <div className="no-cues">
-          <p>Add timed captions to jump to a line in your video.</p>
+          <p>Add timed captions to jump to a line in your recording.</p>
           <button className="secondary" onClick={() => input.current?.click()}>
             <Upload /> Import SRT or VTT
           </button>
@@ -167,7 +183,7 @@ function Transcript({ clip, seek, active, setCues }: TimelineProps) {
 }
 
 export function Timeline(props: TimelineProps) {
-  const { clip, time, seek, transcript, setTranscript } = props
+  const { clip, time, seek, transcript, setTranscript, voiceOnly } = props
   const [zoom, setZoom] = useState(0)
   const chart = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(900)
@@ -202,7 +218,10 @@ export function Timeline(props: TimelineProps) {
     setZoom(clamp(value, 0, maxZoom))
   }
   return (
-    <section className="timeline panel" aria-label="Video timeline">
+    <section
+      className={'timeline panel' + (voiceOnly ? ' voice-timeline' : '')}
+      aria-label={voiceOnly ? 'Audio timeline' : 'Video timeline'}
+    >
       <div className="timeline-header">
         <div role="group" aria-label="Timeline view" className="tabs">
           <button aria-pressed={!transcript} onClick={() => setTranscript(false)}>
@@ -252,8 +271,8 @@ export function Timeline(props: TimelineProps) {
       ) : (
         <div className="timeline-body">
           <div className="track-names">
-            <span>Deception index</span>
-            <span>{clip.audio.envelope.length ? 'Voice activity' : 'No audio'}</span>
+            <span>{voiceOnly ? 'Pitch' : 'Deception index'}</span>
+            <span>{voiceOnly ? 'Waveform' : clip.audio.envelope.length ? 'Voice activity' : 'No audio'}</span>
           </div>
           <div
             ref={chart}
@@ -283,7 +302,7 @@ export function Timeline(props: TimelineProps) {
             }}
             onPointerLeave={() => setHover(null)}
           >
-            <Tracks start={start} span={span} width={width} clip={clip} />
+            <Tracks voiceOnly={voiceOnly} start={start} span={span} width={width} clip={clip} />
             <div className="playhead" style={{ left: position * 100 + '%' }} />
             {hover !== null && (
               <div className="hover-line" style={{ left: hover * 100 + '%' }}>

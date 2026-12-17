@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FileText, FileSpreadsheet, ChevronRight, LockKeyhole, Upload, X, LoaderCircle } from 'lucide-react'
 import type { Clip } from '../analysis/clip'
-import { inspectVideo } from '../analysis/upload'
+import { inspectMedia, isAudioFile } from '../analysis/upload'
 import { saveCsv, savePdf } from '../analysis/report'
 
 export type DialogName = 'upload' | 'help' | 'report'
@@ -37,22 +37,60 @@ function Modal({ title, children, close }: ModalProps) {
 }
 
 type CloseProps = { close: () => void }
-export function HelpDialog({ close }: CloseProps) {
+type ModeProps = CloseProps & { voiceOnly: boolean }
+export function HelpDialog({ close, voiceOnly }: ModeProps) {
+  if (voiceOnly)
+    return (
+      <Modal title="How voice analysis works" close={close}>
+        <div className="help">
+          <div className="notice">
+            <h3>Listen for changes in pitch</h3>
+            <p>
+              Pitch can change with emphasis, a question or a change of speaker. It can’t tell you whether
+              someone is lying or how they feel.
+            </p>
+          </div>
+          <h3>Read the chart</h3>
+          <p>
+            Every 50 milliseconds, the app estimates pitch on your device. Gaps mark silence or sound without
+            a clear pitch. Music, noise and overlapping voices can affect the readings.
+          </p>
+          <ul>
+            <li>
+              <b>Hz</b> measures vibrations per second. Higher numbers mean a higher pitch.
+            </li>
+            <li>
+              <b>Semitones (st)</b> show the distance above or below the recording’s median pitch. An octave
+              spans 12 semitones.
+            </li>
+            <li>
+              <b>Typical range</b> covers the middle 80% of measured pitches across all speakers.
+            </li>
+          </ul>
+          <h3>Replay a shift</h3>
+          <p>
+            Choose a rise or fall to hear the surrounding second of audio. The list highlights changes of at
+            least two semitones within 0.6 seconds and groups nearby changes. Drag across the chart to seek.
+          </p>
+          <p>Open Transcript to add timed SRT or VTT captions to your recording.</p>
+        </div>
+      </Modal>
+    )
   return (
     <Modal title="How it works" close={close}>
       <div className="help">
         <div className="notice">
           <h3>Deception index</h3>
           <p>
-            The score is a simulation driven by playback time. It cannot tell whether someone is lying.
-            Facial movements and voice patterns don’t establish truthfulness.
+            The score is a simulation driven by playback time. It cannot tell whether someone is lying. Facial
+            movements and voice patterns don’t establish truthfulness.
           </p>
         </div>
         <h3>Signal breakdown</h3>
         <p>
-          The demo uses a 3D model and a synthesized voice. For your videos, Talk Is Cheap tracks the
-          most prominent face and analyzes audio on your device. The readings are estimates. They may
-          include different speakers, background music and camera movement.
+          The demo uses a 3D model and a synthesized voice. For your videos, Talk Is Cheap tracks the most
+          prominent face and analyzes audio on your device. The readings are estimates. They may include
+          different speakers, background music and camera movement.
         </p>
         <ul>
           <li>
@@ -69,10 +107,15 @@ export function HelpDialog({ close }: CloseProps) {
             <b>Head motion</b> estimates how fast the face turns.
           </li>
         </ul>
+        <h3>Voice only</h3>
+        <p>
+          Upload an audio file or choose Voice only above a video to chart pitch and replay rises and falls.
+          Audio files skip face tracking.
+        </p>
         <h3>Review a moment</h3>
         <p>
           Drag the playhead, choose a transcript line or press the arrow keys to move five seconds. Use the
-          layers menu to change the tracking overlay. Uploaded videos support SRT and VTT caption files.
+          layers menu to change the tracking overlay. Uploaded recordings support SRT and VTT caption files.
         </p>
       </div>
     </Modal>
@@ -83,6 +126,8 @@ export function UploadDialog({ close, accept }: CloseProps & { accept: (clip: Cl
   const input = useRef<HTMLInputElement>(null)
   const controller = useRef<AbortController | null>(null)
   const [progress, setProgress] = useState(0)
+  const [stage, setStage] = useState('')
+  const [soundOnly, setSoundOnly] = useState(false)
   const [drag, setDrag] = useState(false)
   const [error, setError] = useState('')
   const [name, setName] = useState('')
@@ -90,21 +135,35 @@ export function UploadDialog({ close, accept }: CloseProps & { accept: (clip: Cl
   async function open(file: File) {
     if (controller.current) return
     setError('')
-    if (file.type && !file.type.startsWith('video/')) {
-      setError('Please choose a video file.')
+    if (
+      file.type &&
+      !isAudioFile(file) &&
+      !file.type.startsWith('video/') &&
+      !/\.(mp4|webm|mov|m4v)$/i.test(file.name)
+    ) {
+      setError('Please choose an audio or video file.')
       return
     }
     const job = new AbortController()
     controller.current = job
     setName(file.name)
+    setStage('Opening recording')
     setProgress(1)
     try {
-      const clip = await inspectVideo(file, setProgress, job.signal)
+      const clip = await inspectMedia(
+        file,
+        (percent, label) => {
+          setProgress(percent)
+          setStage(label)
+        },
+        job.signal,
+        soundOnly,
+      )
       if (!job.signal.aborted) accept(clip)
     } catch (e) {
       if (job.signal.aborted) return
       setProgress(0)
-      setError(e instanceof Error ? e.message : 'Could not process the clip. Try a different video.')
+      setError(e instanceof Error ? e.message : 'Could not process the clip. Try a different recording.')
     } finally {
       controller.current = null
     }
@@ -114,11 +173,11 @@ export function UploadDialog({ close, accept }: CloseProps & { accept: (clip: Cl
     close()
   }
   return (
-    <Modal title="Upload video" close={cancel}>
+    <Modal title="Upload audio or video" close={cancel}>
       {progress ? (
         <div className="processing">
           <LoaderCircle className="spinner" />
-          <h3>{progress < 6 ? 'Preparing video' : 'Tracking face and voice'}</h3>
+          <h3>{stage}</h3>
           <p>{name}</p>
           <progress max="100" value={progress} />
           <span>{progress}%</span>
@@ -145,20 +204,27 @@ export function UploadDialog({ close, accept }: CloseProps & { accept: (clip: Cl
           >
             <Upload />
             <strong>
-              Drop a video here or <span>choose a file</span>
+              Drop a recording here or <span>choose a file</span>
             </strong>
-            <small>MP4, WebM or another browser-supported video</small>
+            <small>MP3, WAV, M4A, MP4, WebM and more</small>
           </button>
           <input
             ref={input}
             hidden
             type="file"
-            accept="video/*,.mp4,.mov,.webm"
+            accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.aac,.ogg,.opus,.mp4,.mov,.webm"
             onChange={(e) => {
               if (e.currentTarget.files?.[0]) void open(e.currentTarget.files[0])
               e.currentTarget.value = ''
             }}
           />
+          <p className="upload-tip">
+            Audio files open in <b>Voice only</b>.
+          </p>
+          <label className="sound-only">
+            <input type="checkbox" checked={soundOnly} onChange={(e) => setSoundOnly(e.target.checked)} /> Use
+            only the audio from a video
+          </label>
         </>
       )}
       {error && (
@@ -168,20 +234,20 @@ export function UploadDialog({ close, accept }: CloseProps & { accept: (clip: Cl
       )}
       <p className="local">
         <LockKeyhole />
-        Video processing stays on this device. The deception score is simulated.
+        Your recording stays on this device. Supported formats depend on your browser.
       </p>
     </Modal>
   )
 }
 
-export function ReportDialog({ clip, close }: CloseProps & { clip: Clip }) {
+export function ReportDialog({ clip, close, voiceOnly }: ModeProps & { clip: Clip }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   async function download(pdf: boolean) {
     setBusy(true)
     try {
-      if (pdf) await savePdf(clip)
-      else saveCsv(clip)
+      if (pdf) await savePdf(clip, voiceOnly)
+      else saveCsv(clip, voiceOnly)
       close()
     } catch {
       setError('The file could not be created. Please try again.')
@@ -194,14 +260,20 @@ export function ReportDialog({ clip, close }: CloseProps & { clip: Clip }) {
       <button className="export-option" disabled={busy} onClick={() => download(true)}>
         <FileText />
         <span>
-          PDF report<small>Signal summary and timeline</small>
+          PDF report
+          <small>
+            {voiceOnly ? 'Pitch summary, chart and largest shifts' : 'Signal summary and timeline'}
+          </small>
         </span>
         <ChevronRight />
       </button>
       <button className="export-option" disabled={busy} onClick={() => download(false)}>
         <FileSpreadsheet />
         <span>
-          CSV data<small>Measurements for each sampled frame</small>
+          CSV data
+          <small>
+            {voiceOnly ? 'Pitch every 50 ms and all marked shifts' : 'Measurements for each sampled frame'}
+          </small>
         </span>
         <ChevronRight />
       </button>
@@ -210,7 +282,11 @@ export function ReportDialog({ clip, close }: CloseProps & { clip: Clip }) {
           {error}
         </p>
       )}
-      <p className="local">Both files label the deception index as simulated.</p>
+      <p className="local">
+        {voiceOnly
+          ? 'Pitch changes cannot establish truthfulness.'
+          : 'Both files label the deception index as simulated.'}
+      </p>
     </Modal>
   )
 }

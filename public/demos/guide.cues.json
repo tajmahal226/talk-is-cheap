@@ -11,22 +11,22 @@
   },
   {
     "start": 8.15,
-    "end": 10.52,
-    "text": "The green waveform follows my voice."
+    "end": 10.16,
+    "text": "The waveform follows my voice."
   },
   {
-    "start": 11.05,
-    "end": 13.64,
-    "text": "Drag the playhead to compare the two signals."
+    "start": 10.69,
+    "end": 13.17,
+    "text": "Choose voice only to hear changes in pitch."
   },
   {
-    "start": 14.17,
-    "end": 17.76,
-    "text": "The amber line is a simulation. It cannot detect lies."
+    "start": 13.7,
+    "end": 17.15,
+    "text": "The video score is simulated. It cannot detect lies."
   },
   {
-    "start": 18.29,
-    "end": 21.2,
-    "text": "Choose upload video to review your own recording."
+    "start": 17.68,
+    "end": 19.78,
+    "text": "Upload audio or video to try it."
   }
 ]

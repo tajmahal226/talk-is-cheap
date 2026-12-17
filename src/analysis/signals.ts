@@ -73,7 +73,9 @@ export function computeSignals(track: FaceTrack, audio: AudioTrack) {
   let closedAt = -1
   for (let i = 0; i < count; i++) {
     const sound = Math.floor((i / fps) * pitchRate)
-    const voiced = audio.pitch.slice(Math.max(0, sound - 4), sound + 1).filter(Boolean)
+    const voiced = audio.pitch
+      .slice(Math.max(0, sound - Math.round(0.4 * pitchRate)), sound + 1)
+      .filter(Boolean)
     readings.pitch.push(voiced.length ? mean(voiced) : null)
     const p = poses[i]
     if (!p) {

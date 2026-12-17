@@ -1,20 +1,27 @@
-import { asset } from '../assets'
+import { summarizeVoice, type Voice } from './voice'
+import { guideAsset } from '../assets'
 import type { AudioTrack } from './audio'
 import type { Cue } from './captions'
 import { computeSignals, type FaceTrack } from './signals'
 
-export type Clip = {
+type Recording = {
   id: string
   title: string
   src: string
   duration: number
   demo: boolean
   audio: AudioTrack
-  faces: FaceTrack
-  metrics: ReturnType<typeof computeSignals>
+  voice: Voice
   cues: Cue[]
   initialTime: number
 }
+
+export type VideoClip = Recording & {
+  kind: 'video'
+  faces: FaceTrack
+  metrics: ReturnType<typeof computeSignals>
+}
+export type Clip = VideoClip | (Recording & { kind: 'audio' })
 
 export const demos = [
   {
@@ -29,7 +36,7 @@ export const demos = [
 export async function loadDemo(demo: (typeof demos)[number]): Promise<Clip> {
   const path = '/demos/' + demo.id
   const get = async (ext: string) => {
-    const res = await fetch(asset(path + ext))
+    const res = await fetch(guideAsset(path + ext))
     if (!res.ok) throw new Error('Cannot load demo data')
     return res
   }
@@ -41,7 +48,9 @@ export async function loadDemo(demo: (typeof demos)[number]): Promise<Clip> {
   const faces = { data: new Int16Array(data), fps: 15, aspect: demo.aspect }
   return {
     ...demo,
-    src: asset(path + '.mp4'),
+    kind: 'video',
+    voice: summarizeVoice(audio.pitch),
+    src: guideAsset(path + '.mp4'),
     faces,
     audio,
     demo: true,

@@ -11,3 +11,4 @@ createRoot(document.getElementById('root')!).render(
 import './timeline.css'
 import './controls.css'
 import './responsive.css'
+import './voice.css'

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { computeSignals, frameAt, level, simulatedScore, stride } from '../src/analysis/signals.ts'
 import { parseCaptions, formatTime } from '../src/analysis/captions.ts'
-import { measureAudio, audioSampleRate } from '../src/analysis/audio.ts'
+import { measureAudio, audioSampleRate, pitchRate } from '../src/analysis/audio.ts'
 
 test('Pitch estimates are tied to audio, and silence produces no pitch', () => {
   const sine = Float32Array.from(
@@ -11,7 +11,7 @@ test('Pitch estimates are tied to audio, and silence produces no pitch', () => {
     (_, i) => Math.sin((2 * Math.PI * 200 * i) / audioSampleRate) * 0.1,
   )
   const { pitch, envelope } = measureAudio(sine)
-  assert.equal(pitch.length, 10)
+  assert.equal(pitch.length, pitchRate)
   assert.ok(pitch.every((n) => Math.abs(n - 200) < 2))
   assert.ok(envelope.every((n) => n > 0 && n <= 100))
   const silence = measureAudio(new Float32Array(audioSampleRate))
@@ -45,7 +45,7 @@ test('The guide has synchronized synthetic landmarks, speech and captions', () =
   const track = { data, fps, aspect: 16 / 9 }
   const audio = JSON.parse(readFileSync('public/demos/guide.json', 'utf8'))
   assert.equal(data.length / stride, duration * fps)
-  assert.ok(Math.abs(audio.pitch.length / 10 - duration) < 0.2)
+  assert.ok(Math.abs(audio.pitch.length / pitchRate - duration) < 0.2)
   const { readings } = computeSignals(track, audio)
   for (const values of Object.values(readings)) {
     assert.equal(values.length, data.length / stride)

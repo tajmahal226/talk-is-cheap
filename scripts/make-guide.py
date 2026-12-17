@@ -17,10 +17,10 @@ DURATION = 22
 LINES = [
     "Welcome to Talk Is Cheap. This face and voice are synthetic.",
     "Watch the points around my eyes as I look to the side.",
-    "The green waveform follows my voice.",
-    "Drag the playhead to compare the two signals.",
-    "The amber line is a simulation. It cannot detect lies.",
-    "Choose upload video to review your own recording.",
+    "The waveform follows my voice.",
+    "Choose voice only to hear changes in pitch.",
+    "The video score is simulated. It cannot detect lies.",
+    "Upload audio or video to try it.",
 ]
 
 

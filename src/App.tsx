@@ -1,6 +1,15 @@
 import { asset } from './assets'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronDown, CircleHelp, Download, Upload, Check, LoaderCircle } from 'lucide-react'
+import {
+  ChevronDown,
+  CircleHelp,
+  Download,
+  Upload,
+  Check,
+  LoaderCircle,
+  AudioLines,
+  Video,
+} from 'lucide-react'
 import { type Clip, loadDemo, demos } from './analysis/clip'
 import { clamp, simulatedScore, stride } from './analysis/signals'
 import { type Cue, formatTime } from './analysis/captions'
@@ -8,22 +17,27 @@ import { HelpDialog, ReportDialog, UploadDialog, type DialogName } from './compo
 import { Player } from './components/Player'
 import { Popover } from './components/Popover'
 import { Insights } from './components/Insights'
+import type { Shift } from './analysis/voice'
+import { VoiceInsights } from './components/Voice'
 import { Timeline } from './components/Timeline'
 
 type Open = (name: DialogName) => void
-const Header = memo(function Header({ open }: { open: Open }) {
+const Header = memo(function Header({ open, voiceOnly }: { open: Open; voiceOnly: boolean }) {
   return (
     <header className="topbar">
       <div className="container">
         <img className="brand" src={asset('/brand/logo.svg')} width="674" height="91" alt="Talk Is Cheap" />
-        <div className="product">AI Lie Detector Simulator</div>
+        <div className="product">{voiceOnly ? 'Voice analysis' : 'AI Lie Detector Simulator'}</div>
         <div className="actions">
           <button className="text-button" aria-label="How it works" onClick={() => open('help')}>
             <CircleHelp />
             <span>How it works</span>
           </button>
-          <button className="primary" onClick={() => open('upload')}>
-            <Upload /> Upload video
+          <button className="primary" aria-label="Upload audio or video" onClick={() => open('upload')}>
+            <Upload />
+            <span>
+              Upload<span className="upload-detail"> audio or video</span>
+            </span>
           </button>
         </div>
       </div>
@@ -31,8 +45,22 @@ const Header = memo(function Header({ open }: { open: Open }) {
   )
 })
 
-type ChooserProps = { clip: Clip; local: Clip | null; select: (id: string) => void; open: Open }
-const TitleBar = memo(function TitleBar({ clip, local, select, open }: ChooserProps) {
+type ChooserProps = {
+  clip: Clip
+  local: Clip | null
+  select: (id: string) => void
+  open: Open
+  voiceOnly: boolean
+  setVoiceOnly: (value: boolean) => void
+}
+const TitleBar = memo(function TitleBar({
+  clip,
+  local,
+  select,
+  open,
+  voiceOnly,
+  setVoiceOnly,
+}: ChooserProps) {
   const [visible, setVisible] = useState(false)
   const clips = local ? [local, ...demos] : demos
   return (
@@ -41,7 +69,7 @@ const TitleBar = memo(function TitleBar({ clip, local, select, open }: ChooserPr
         <h1>
           <button
             className="chooser"
-            title="Switch video"
+            title="Switch recording"
             aria-expanded={visible}
             onClick={() => setVisible(!visible)}
           >
@@ -50,7 +78,7 @@ const TitleBar = memo(function TitleBar({ clip, local, select, open }: ChooserPr
         </h1>
         {visible && (
           <Popover close={() => setVisible(false)}>
-            <strong>Videos</strong>
+            <strong>Recordings</strong>
             {clips.map((item) => (
               <button
                 key={item.id}
@@ -72,12 +100,34 @@ const TitleBar = memo(function TitleBar({ clip, local, select, open }: ChooserPr
                 open('upload')
               }}
             >
-              <Upload /> Upload video
+              <Upload /> Upload audio or video
             </button>
           </Popover>
         )}
       </div>
       {clip.demo && <span className="demo">Demo</span>}
+      {clip.kind === 'video' ? (
+        <div className="mode-picker segmented" role="group" aria-label="Analysis mode">
+          <button aria-pressed={!voiceOnly} onClick={() => setVoiceOnly(false)}>
+            <Video />
+            Video
+          </button>
+          <button
+            aria-pressed={voiceOnly}
+            onClick={() => setVoiceOnly(true)}
+            disabled={!clip.audio.pitch.length}
+            title={clip.audio.pitch.length ? 'Focus on voice pitch' : 'No readable audio track'}
+          >
+            <AudioLines />
+            Voice only
+          </button>
+        </div>
+      ) : (
+        <span className="audio-label">
+          <AudioLines />
+          Voice only
+        </span>
+      )}
       <button
         className="secondary export"
         aria-label="Export report"
@@ -92,6 +142,7 @@ const TitleBar = memo(function TitleBar({ clip, local, select, open }: ChooserPr
 })
 
 const initial = loadDemo(demos[0])
+const initialVoice = new URLSearchParams(location.search).get('mode') === 'voice'
 export default function App() {
   const [clip, setClip] = useState<Clip | null>(null)
   const [local, setLocal] = useState<Clip | null>(null)
@@ -100,18 +151,23 @@ export default function App() {
   const [captions, setCaptions] = useState(false)
   const [dialog, setDialog] = useState<DialogName | null>(null)
   const [failed, setFailed] = useState(false)
-  const video = useRef<HTMLVideoElement>(null)
+  const [focusVoice, setFocusVoice] = useState(initialVoice)
+  const voiceOnly = clip?.kind === 'audio' || focusVoice
+  const media = useRef<HTMLMediaElement>(null)
+  const stopAt = useRef<number | null>(null)
   const seq = useRef(0)
 
   const open = useCallback((name: DialogName) => {
-    video.current?.pause()
+    media.current?.pause()
     setDialog(name)
   }, [])
   const help = useCallback(() => open('help'), [open])
   const close = () => setDialog(null)
-  const show = useCallback((next: Clip) => {
+  const show = useCallback((next: Clip, voice = false) => {
     seq.current++
-    video.current?.pause()
+    media.current?.pause()
+    stopAt.current = null
+    setFocusVoice(voice)
     setClip(next)
     setTime(next.initialTime)
     setTranscript(false)
@@ -120,10 +176,13 @@ export default function App() {
     setDialog(null)
   }, [])
   useEffect(() => {
+    document.title = 'Talk Is Cheap • ' + (voiceOnly ? 'Voice analysis' : 'AI Lie Detector Simulator')
+  }, [voiceOnly])
+  useEffect(() => {
     let live = true
     initial
       .then((first) => {
-        if (live && seq.current === 0) show(first)
+        if (live && seq.current === 0) show(first, initialVoice)
       })
       .catch(() => {
         if (live) setFailed(true)
@@ -153,13 +212,31 @@ export default function App() {
   }
   const seek = useCallback(
     (t: number) => {
-      if (!video.current || !clip) return
+      if (!media.current || !clip) return
       const next = clamp(t, 0, clip.duration)
-      video.current.currentTime = next
+      stopAt.current = null
+      media.current.currentTime = next
       setTime(next)
     },
     [clip],
   )
+  const playShift = useCallback(
+    (shift: Shift) => {
+      seek(shift.start - 0.45)
+      stopAt.current = shift.end + 0.55
+      void media.current?.play().catch(() => {
+        stopAt.current = null
+      })
+    },
+    [seek],
+  )
+  const syncTime = useCallback((t: number) => {
+    if (stopAt.current !== null && t >= stopAt.current) {
+      stopAt.current = null
+      media.current?.pause()
+    }
+    setTime(t)
+  }, [])
   function setCues(cues: Cue[]) {
     if (!clip || clip.demo) return
     const changed = { ...clip, cues }
@@ -175,15 +252,18 @@ export default function App() {
     } else setCaptions(!captions)
   }
 
-  const index = clip ? clamp(Math.round(time * clip.faces.fps), 0, clip.faces.data.length / stride - 1) : 0
+  const index =
+    clip?.kind === 'video'
+      ? clamp(Math.round(time * clip.faces.fps), 0, clip.faces.data.length / stride - 1)
+      : 0
   const active = clip?.cues.find((c) => time >= c.start && time < c.end)
   return (
     <>
-      <Header open={open} />
+      <Header open={open} voiceOnly={voiceOnly} />
       <main className="container">
         {failed && (
           <div className="loading" role="alert">
-            Unable to load the video.{' '}
+            Unable to load the demo.{' '}
             <button className="secondary" onClick={() => location.reload()}>
               Try again
             </button>
@@ -191,16 +271,27 @@ export default function App() {
         )}
         {!clip && !failed && (
           <div className="loading">
-            <LoaderCircle className="spinner" aria-label="Loading video" />
+            <LoaderCircle className="spinner" aria-label="Loading recording" />
           </div>
         )}
         {clip && (
           <>
-            <TitleBar clip={clip} local={local} select={select} open={open} />
+            <TitleBar
+              clip={clip}
+              local={local}
+              select={select}
+              open={open}
+              voiceOnly={voiceOnly}
+              setVoiceOnly={setFocusVoice}
+            />
             <div className="workspace">
               <Player
                 key={clip.id}
-                video={video}
+                media={media}
+                voiceOnly={voiceOnly}
+                onPause={() => {
+                  stopAt.current = null
+                }}
                 clip={clip}
                 time={time}
                 index={index}
@@ -208,16 +299,27 @@ export default function App() {
                 active={active}
                 captions={captions}
                 toggleCaptions={toggleCaptions}
-                onTime={setTime}
+                onTime={syncTime}
               />
-              <Insights
-                clip={clip}
-                score={Math.round(simulatedScore(time, clip.duration))}
-                index={index}
-                onHelp={help}
-              />
+              {clip.kind === 'video' && !voiceOnly ? (
+                <Insights
+                  clip={clip}
+                  score={Math.round(simulatedScore(time, clip.duration))}
+                  index={index}
+                  onHelp={help}
+                />
+              ) : (
+                <VoiceInsights
+                  key={'summary-' + clip.id}
+                  clip={clip}
+                  time={time}
+                  onHelp={help}
+                  onReplay={playShift}
+                />
+              )}
             </div>
             <Timeline
+              voiceOnly={voiceOnly}
               key={clip.id}
               clip={clip}
               time={time}
@@ -230,9 +332,9 @@ export default function App() {
           </>
         )}
       </main>
-      {dialog === 'help' && <HelpDialog close={close} />}
+      {dialog === 'help' && <HelpDialog voiceOnly={voiceOnly} close={close} />}
       {dialog === 'upload' && <UploadDialog close={close} accept={accept} />}
-      {dialog === 'report' && clip && <ReportDialog clip={clip} close={close} />}
+      {dialog === 'report' && clip && <ReportDialog voiceOnly={voiceOnly} clip={clip} close={close} />}
     </>
   )
 }

@@ -10,3 +10,9 @@ export function asset(path: string) {
     new URL(import.meta.env.BASE_URL + path.replace(/^\//, ''), document.baseURI).href
   )
 }
+
+// Keep the guide, narration, captions and measurements in sync across releases.
+// The single-file build uses blob URLs, which cannot take a query string.
+export function guideAsset(path: string) {
+  return asset(path) + (window.talkIsCheapAssets ? '' : '?v=2')
+}
