@@ -26,7 +26,7 @@ The app opens with a 22-second guide featuring a 3D face and a synthesized voice
 ```sh
 npm test
 npm run build
-npm run preview -- --base /verity-video-lab/ --host 127.0.0.1
+npm run preview -- --base /talk-is-cheap/ --host 127.0.0.1
 ```
 
 The source lives on `main`. The production site lives on `gh-pages`. Vite builds relative asset paths so the site can run under a repository name. The build checks the contents of `dist/` before deployment. MediaPipe uses WebAssembly and loads the model from the same site.
