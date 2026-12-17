@@ -42,7 +42,7 @@ for (const key of readdirSync('public', { recursive: true, withFileTypes: true }
 files.push(['main', 'text/javascript', pack(chunk.code)])
 const bootstrap = `
 <script type="module">
-const assets = window.verityAssets = {};
+const assets = window.talkIsCheapAssets = {};
 try {
  const packed = ${JSON.stringify(files)};
  for (const [name,type,data] of packed) {
@@ -55,18 +55,18 @@ try {
  }
  const icon = document.createElement('link');
  icon.rel = 'icon';
- icon.href = assets['/verity.svg'];
+ icon.href = assets['/talk-is-cheap.svg'];
  document.head.append(icon);
  await import(assets.main);
 } catch (error) {
- document.getElementById('root').textContent='Could not start Verity. Open this file in a current version of Chrome or Edge.';
+ document.getElementById('root').textContent='Could not start Talk Is Cheap. Open this file in a current version of Chrome or Edge.';
  console.error(error);
 }
 </script>`
 const html = shell
   .replace('</head>', () => '<style>' + css.source + '</style></head>')
   .replace('</body>', () => bootstrap + '</body>')
-  .replace('<div id="root"></div>', '<div id="root"><div class="loading">Opening Verity…</div></div>')
-const output = process.argv[2] ?? 'Verity.html'
+  .replace('<div id="root"></div>', '<div id="root"><div class="loading">Opening Talk Is Cheap…</div></div>')
+const output = process.argv[2] ?? 'Talk-Is-Cheap.html'
 writeFileSync(output, html)
 console.log('Created ' + output + ' (' + (Buffer.byteLength(html) / 1048576).toFixed(1) + ' MiB)')

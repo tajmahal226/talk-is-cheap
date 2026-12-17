@@ -5,7 +5,7 @@ import { formatTime } from './captions'
 const warning =
   'The deception index is a scripted simulation. It cannot identify lies or establish credibility.'
 const safeName = (clip: Clip) =>
-  'Verity-' + (clip.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 70) || 'report')
+  'Talk-Is-Cheap-' + (clip.title.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 70) || 'report')
 
 export function csv(clip: Clip) {
   const rows = [
@@ -44,10 +44,10 @@ function summary(clip: Clip, id: Signal) {
 export async function savePdf(clip: Clip) {
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ unit: 'pt', format: 'a4', compress: true })
-  doc.setProperties({ title: clip.title + ' | Verity signal report' })
+  doc.setProperties({ title: clip.title + ' | Talk Is Cheap signal report' })
   const title = clip.title.replace(/[^\x20-\x7E\u00A0-\u00FF]/g, ' ').trim() || 'Uploaded video'
   doc.setFillColor(15, 23, 28).rect(0, 0, 596, 118, 'F')
-  doc.setTextColor(90, 239, 215).setFont('helvetica', 'bold').setFontSize(22).text('Verity', 36, 40)
+  doc.setTextColor(90, 239, 215).setFont('helvetica', 'bold').setFontSize(22).text('Talk Is Cheap', 36, 40)
   doc.setTextColor(255, 255, 255).setFontSize(16).text('Video signal report', 36, 72)
   doc.setFont('helvetica', 'normal').setFontSize(11).text(title.slice(0, 64), 36, 96)
   doc.text(formatTime(Math.round(clip.duration)), 558, 96, { align: 'right' })

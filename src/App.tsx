@@ -16,8 +16,8 @@ const Header = memo(function Header({ open }: { open: Open }) {
     <header className="topbar">
       <div className="container">
         <div className="brand">
-          <img src={asset('/verity.svg')} alt="" />
-          Verity
+          <img src={asset('/talk-is-cheap.svg')} alt="" />
+          Talk Is Cheap
         </div>
         <div className="product">AI Lie Detector Simulator</div>
         <div className="actions">

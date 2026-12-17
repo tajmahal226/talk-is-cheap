@@ -3,7 +3,7 @@ dist/
 public/vision/wasm/
 *.log
 .DS_Store
-Verity.html
+Talk-Is-Cheap.html
 .env
 .env.*
 /public/demos/*

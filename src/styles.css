@@ -139,6 +139,7 @@ main.container {
   font-size: clamp(24px, 2.03vw, 32px);
   letter-spacing: -0.036em;
   font-weight: 735;
+  white-space: nowrap;
   line-height: 1;
   gap: 0.48em;
 }

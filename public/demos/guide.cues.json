@@ -1,32 +1,32 @@
 [
   {
     "start": 0.36,
-    "end": 3.38,
-    "text": "Welcome to Verity. This face and voice are synthetic."
+    "end": 3.89,
+    "text": "Welcome to Talk Is Cheap. This face and voice are synthetic."
   },
   {
-    "start": 3.91,
-    "end": 7.1,
+    "start": 4.42,
+    "end": 7.62,
     "text": "Watch the points around my eyes as I look to the side."
   },
   {
-    "start": 7.63,
-    "end": 10.0,
+    "start": 8.15,
+    "end": 10.52,
     "text": "The green waveform follows my voice."
   },
   {
-    "start": 10.53,
-    "end": 13.13,
+    "start": 11.05,
+    "end": 13.64,
     "text": "Drag the playhead to compare the two signals."
   },
   {
-    "start": 13.66,
-    "end": 17.25,
+    "start": 14.17,
+    "end": 17.76,
     "text": "The amber line is a simulation. It cannot detect lies."
   },
   {
-    "start": 17.78,
-    "end": 20.69,
+    "start": 18.29,
+    "end": 21.2,
     "text": "Choose upload video to review your own recording."
   }
 ]

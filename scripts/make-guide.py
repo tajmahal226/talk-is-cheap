@@ -15,7 +15,7 @@ OUT = ROOT / "public/demos"
 SAMPLE_RATE = 24_000
 DURATION = 22
 LINES = [
-    "Welcome to Verity. This face and voice are synthetic.",
+    "Welcome to Talk Is Cheap. This face and voice are synthetic.",
     "Watch the points around my eyes as I look to the side.",
     "The green waveform follows my voice.",
     "Drag the playhead to compare the two signals.",

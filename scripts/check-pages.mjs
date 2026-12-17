@@ -7,7 +7,7 @@ const expected = new Set([
   '.nojekyll',
   'index.html',
   'third-party-licenses.md',
-  'verity.svg',
+  'talk-is-cheap.svg',
   'licenses/Inter.txt',
   'licenses/JetBrains-Mono.txt',
   'licenses/MediaPipe.txt',

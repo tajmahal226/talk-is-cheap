@@ -50,8 +50,9 @@ export function HelpDialog({ close }: CloseProps) {
         </div>
         <h3>Signal breakdown</h3>
         <p>
-          The demo uses a 3D model and a synthesized voice. For your videos, Verity tracks the most prominent face and analyzes audio on your device. The readings are
-          estimates. They may include different speakers, background music and camera movement.
+          The demo uses a 3D model and a synthesized voice. For your videos, Talk Is Cheap tracks the
+          most prominent face and analyzes audio on your device. The readings are estimates. They may
+          include different speakers, background music and camera movement.
         </p>
         <ul>
           <li>

@@ -1,12 +1,12 @@
-# Verity
+# Talk Is Cheap
 
-[**Open Verity on GitHub Pages**](https://tajmahal226.github.io/talk-is-cheap/)
+[**Open Talk Is Cheap on GitHub Pages**](https://tajmahal226.github.io/talk-is-cheap/)
 
-Review facial movement and voice pitch on a synchronized video timeline. Try the synthetic guide or open a recording from your device. Verity processes your video in the browser. You can import SRT or WebVTT captions, jump to a line, and export a PDF summary or CSV data.
+Review facial movement and voice pitch on a synchronized video timeline. Try the synthetic guide or open a recording from your device. Talk Is Cheap processes your video in the browser. You can import SRT or WebVTT captions, jump to a line, and export a PDF summary or CSV data.
 
 **The deception index is a simulation.** It uses playback time and clip duration alone. Neither that score nor the displayed measurements can determine whether someone is lying.
 
-[![Verity showing the synthetic guide, face tracking, voice measurements and signal timeline](docs/verity.png)](https://tajmahal226.github.io/talk-is-cheap/)
+[![Talk Is Cheap showing the synthetic guide, face tracking, voice measurements and signal timeline](docs/talk-is-cheap.png)](https://tajmahal226.github.io/talk-is-cheap/)
 
 ## Run locally
 
@@ -37,11 +37,11 @@ The source lives on `main`. The production site lives on `gh-pages`. Vite builds
 
 For a first deployment, push the source to your GitHub repository on `main`, then run `npm run deploy` with Git authenticated for that repository. In **Settings → Pages**, select **Deploy from a branch**, choose **gh-pages** and **/ (root)**, and save. The deployment command tests and builds the app, then updates the static site on the remote `gh-pages` branch. For future releases, push changes to `main` and run `npm run deploy` again.
 
-For an offline copy, run `npm run standalone`. Open the resulting `Verity.html` in current desktop Chrome or Edge. It embeds the synthetic guide, fonts, model and processing code. Some managed browsers restrict local HTML, WebAssembly or WebGL.
+For an offline copy, run `npm run standalone`. Open the resulting `Talk-Is-Cheap.html` in current desktop Chrome or Edge. It embeds the synthetic guide, fonts, model and processing code. Some managed browsers restrict local HTML, WebAssembly or WebGL.
 
 ## Privacy and measurement limits
 
-Verity processes selected media locally. Opening another video replaces the prior selection. Reloading the page clears the current recording and measurements. The static host serves the app files and may log ordinary web requests. The app never sends recordings, captions or reports to a service. Keep personal files outside the source tree and the public directory.
+Talk Is Cheap processes selected media locally. Opening another video replaces the prior selection. Reloading the page clears the current recording and measurements. The static host serves the app files and may log ordinary web requests. The app never sends recordings, captions or reports to a service. Keep personal files outside the source tree and the public directory.
 
 - Face Landmarker estimates 478 landmarks on one face. The most prominent face can change from frame to frame. A person is never matched across shots.
 - Local files are sampled up to 12 times per second with a maximum of 2,400 frames. Longer videos have lower temporal resolution. The synthetic guide uses its renderer’s coordinates at 15 samples per second.
