@@ -1,0 +1,32 @@
+[
+  {
+    "start": 0.36,
+    "end": 3.38,
+    "text": "Welcome to Verity. This face and voice are synthetic."
+  },
+  {
+    "start": 3.91,
+    "end": 7.1,
+    "text": "Watch the points around my eyes as I look to the side."
+  },
+  {
+    "start": 7.63,
+    "end": 10.0,
+    "text": "The green waveform follows my voice."
+  },
+  {
+    "start": 10.53,
+    "end": 13.13,
+    "text": "Drag the playhead to compare the two signals."
+  },
+  {
+    "start": 13.66,
+    "end": 17.25,
+    "text": "The amber line is a simulation. It cannot detect lies."
+  },
+  {
+    "start": 17.78,
+    "end": 20.69,
+    "text": "Choose upload video to review your own recording."
+  }
+]
