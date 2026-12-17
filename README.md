@@ -1,8 +1,12 @@
 # Verity
 
-A browser-based video review tool. Open a recording to explore face landmarks, voice pitch, eye movements, and a synchronized timeline. Import SRT or WebVTT captions, jump to a line, and export a PDF summary or a CSV of the measurements.
+[**Open Verity on GitHub Pages**](https://tajmahal226.github.io/talk-is-cheap/)
+
+Review facial movement and voice pitch on a synchronized video timeline. Try the synthetic guide or open a recording from your device. Verity processes your video in the browser. You can import SRT or WebVTT captions, jump to a line, and export a PDF summary or CSV data.
 
 **The deception index is a simulation.** It uses playback time and clip duration alone. Neither that score nor the displayed measurements can determine whether someone is lying.
+
+[![Verity showing the synthetic guide, face tracking, voice measurements and signal timeline](docs/verity.png)](https://tajmahal226.github.io/talk-is-cheap/)
 
 ## Run locally
 
